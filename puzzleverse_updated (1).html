@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUZZLEVERSE</title>
+<style>
+:root{--bg:#17152e;--panel:#24213d;--panel2:#302b4d;--purple:#c5a5ff;--gold:#ffd66e;--muted:#aaa4bf;--green:#269b69;--orange:#c58d32;--red:#b84b68}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#292348 0,#17152e 48%);color:#fff;font-family:Arial,sans-serif;text-align:center;min-height:100vh}
+header{padding:22px 14px;background:#24213d;border-bottom:1px solid #494164}
+h1{color:var(--purple);letter-spacing:3px;margin:4px 0 8px;font-size:clamp(27px,5vw,40px)}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:15px}
+button{border:0;border-radius:9px;padding:11px 14px;background:#514a70;color:white;cursor:pointer;font-weight:bold;transition:.15s}
+button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.primary{background:#7654ad}button.gold{background:#80602b}button.danger{background:#873b55}
+.game{display:none;max-width:700px;margin:12px auto 40px;padding:22px;background:#211e39;border:1px solid #393351;border-radius:16px}
+.game.active{display:block}
+#score{color:var(--gold);font-weight:bold}
+.small{color:var(--muted);font-size:13px}
+input,select,textarea{padding:12px;border-radius:8px;border:1px solid #615879;background:#17152e;color:white;margin:6px;font-size:15px;max-width:95%}
+input[type=number]{width:150px}
+#wordboard{display:grid;grid-template-columns:repeat(4,54px);justify-content:center;gap:7px;margin:24px auto}
+.tile{width:54px;height:54px;border:2px solid #686080;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:bold;border-radius:7px}
+.correct{background:#269b69!important;border-color:#269b69!important}.present{background:#c58d32!important;border-color:#c58d32!important}.absent{background:#4b475e!important;border-color:#4b475e!important}
+#keyboard{max-width:470px;margin:auto}.keyrow{display:flex;justify-content:center;gap:4px;margin:6px}.key{padding:12px 8px;min-width:29px}
+.result{min-height:35px;color:var(--gold);margin:15px;line-height:1.5}
+.bigemoji{font-size:clamp(48px,10vw,70px);margin:18px}
+#worldMap{width:100%;max-width:550px;background:#242f49;border-radius:12px;margin:15px auto;display:block}
+.land{fill:#687d82;stroke:#849b9c;stroke-width:2}.map-point{fill:#ffcf56;stroke:white;stroke-width:2;cursor:pointer}.map-point:hover{fill:#ff8f70}.map-point:focus{outline:none}.map-point.selected{fill:var(--purple)}
+.statrow{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:14px}.stat{background:#302b4d;padding:9px 13px;border-radius:10px;color:#ddd}
+.owner-wrap{max-width:1000px;margin:20px auto 50px;padding:16px;text-align:left}
+.owner-card{background:#211e39;border:1px solid #494164;border-radius:14px;padding:17px;margin:12px 0}
+.owner-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.owner-tabs button.active{background:#7654ad}
+.owner-section{display:none}.owner-section.active{display:block}
+.editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.editor-grid label{display:block;color:#d7d0ed;font-size:13px;text-align:left}
+.editor-grid input,.editor-grid textarea,.editor-grid select{width:100%;margin:5px 0 10px}
+textarea{min-height:70px;resize:vertical}
+.item-list{display:grid;gap:7px;margin:12px 0}
+.item{background:#302b4d;padding:10px;border-radius:9px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.item span{overflow-wrap:anywhere}
+.notice{color:#d9c9ff;font-size:13px;line-height:1.5}
+.hidden{display:none!important}
+footer{color:#77718f;padding:20px;font-size:12px}
+@media(max-width:500px){.game{margin:8px 10px;padding:14px}#wordboard{grid-template-columns:repeat(4,48px)}.tile{width:48px;height:48px}.key{padding:11px 6px;min-width:25px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+<h1>✨ PUZZLEVERSE</h1>
+<p>Four games. One universe.</p>
+<p>⭐ TOTAL POINTS: <span id="score">0</span></p>
+<div class="statrow"><span class="stat">🔥 Daily streak: <b id="streak">0</b></span><span class="stat">🏆 Best Numble: <b id="bestNumble">—</b></span></div>
+</header>
+<nav>
+<button onclick="showGame('word')">🔐 LETTER LOCK</button>
+<button onclick="showGame('emoji')">😎 EMOJLE</button>
+<button onclick="showGame('number')">🔢 NUMBLE</button>
+<button onclick="showGame('map')">🌎 MAPDLE</button>
+<button onclick="showGame('owner')">⚙️ OWNER</button>
+</nav>
+
+<section id="word" class="game active">
+<h2>🔐 LETTER LOCK</h2><p>Guess the secret FOUR-letter word!</p><p class="small">Unlimited rounds · 6 guesses each · Green = right spot · Gold = wrong spot</p>
+<div id="wordboard"></div><div id="keyboard"></div><div id="result" class="result"></div>
+<button class="primary" onclick="newDailyWord()">PLAY AGAIN ↻</button>
+</section>
+
+<section id="emoji" class="game">
+<h2>😎 EMOJLE</h2><p>Decode the phrase from the emojis!</p>
+<div class="statrow"><span class="stat">Puzzle <b id="emojiCount">1</b></span><span class="stat">🔥 Streak <b id="emojiStreak">0</b></span></div>
+<div class="bigemoji" id="emojiClue">🐝🍯</div>
+<input id="emojiGuess" placeholder="Type your answer" autocomplete="off" onkeydown="if(event.key==='Enter')checkEmoji()">
+<div><button class="primary" onclick="checkEmoji()">GUESS</button> <button onclick="revealEmojiHint()">HINT</button> <button onclick="skipEmoji()">SKIP ↷</button></div>
+<div id="emojiResult" class="result"></div>
+<button onclick="newEmoji()">NEXT PUZZLE ↻</button>
+</section>
+
+<section id="number" class="game">
+<h2>🔢 NUMBLE</h2><p>Find the secret number using the clues!</p>
+<div class="statrow"><span class="stat">Range: <b id="numberRangeLabel">1–100</b></span><span class="stat">Tries left: <b id="triesLeft">8</b></span><span class="stat">🔥 Streak: <b id="numberStreak">0</b></span></div>
+<input id="numberGuess" type="number" min="1" max="100" placeholder="Your guess" onkeydown="if(event.key==='Enter')checkNumber()">
+<div><button class="primary" onclick="checkNumber()">GUESS</button> <button onclick="newNumber()">NEW NUMBER ↻</button></div>
+<div id="numberResult" class="result">Choose a number to begin!</div><div id="guessHistory" class="small"></div>
+</section>
+
+<section id="map" class="game">
+<h2>🌎 MAPDLE</h2><p>Find the country on the world map!</p><p class="small">Read the clue, then click the correct yellow dot.</p>
+<div id="mapClue" style="color:#c5a5ff;font-size:19px;margin:20px"></div>
+<svg id="worldMap" viewBox="0 0 900 440" xmlns="http://www.w3.org/2000/svg" aria-label="Simplified world map">
+<rect width="900" height="440" rx="12" fill="#242f49"/>
+<g class="land">
+<path d="M65 90 L105 45 170 40 205 70 250 70 290 105 270 145 235 155 210 200 175 185 145 150 110 155 80 125Z"/>
+<path d="M220 200 L255 205 280 250 270 310 245 380 225 345 210 290 195 245Z"/>
+<path d="M390 75 L435 48 490 58 520 90 500 120 460 125 435 155 395 130Z"/>
+<path d="M425 150 L475 135 520 160 540 225 520 290 490 350 465 315 440 255 415 205Z"/>
+<path d="M500 70 L565 45 645 60 705 95 770 120 800 160 755 190 700 170 650 200 600 165 555 180 520 140Z"/>
+<path d="M690 265 L740 245 800 265 825 315 785 360 730 350 690 315Z"/>
+<path d="M340 95 L360 80 375 100 360 125Z"/><path d="M825 75 L855 65 865 85 845 100Z"/>
+</g><g id="mapPoints"></g></svg>
+<div id="mapResult" class="result"></div><button onclick="newMap()">NEXT COUNTRY ↻</button>
+</section>
+
+<section id="owner" class="game">
+<h2>🔒 PUZZLEVERSE OWNER PANEL</h2>
+<p class="small">Sign in with your owner access code to manage game content and settings.</p>
+<div id="ownerLogin" class="owner-card">
+<input id="ownerCode" type="password" inputmode="numeric" placeholder="Owner access code" autocomplete="off">
+<button class="primary" onclick="ownerLogin()">UNLOCK PANEL</button><div id="ownerLoginMsg" class="result"></div>
+</div>
+<div id="ownerDashboard" class="hidden">
+<div class="owner-card"><b>Owner controls unlocked</b><p class="notice">Changes are saved in this browser. Export a backup regularly. This is a single-file, client-side owner gate—not secure authentication for a public website because the access code and content logic are inside the HTML file.</p><button class="danger" onclick="ownerLogout()">LOCK PANEL</button></div>
+<div class="owner-tabs">
+<button class="active" onclick="ownerTab('words',this)">LETTER LOCK</button>
+<button onclick="ownerTab('emojis',this)">EMOJLE</button>
+<button onclick="ownerTab('numbers',this)">NUMBLE</button>
+<button onclick="ownerTab('maps',this)">MAPDLE</button>
+<button onclick="ownerTab('settings',this)">SETTINGS & BACKUP</button>
+</div>
+<div id="owner-words" class="owner-section active owner-card">
+<h3>Letter Lock word bank</h3><p class="notice">Add or remove valid four-letter answers. Daily answer selection uses this list.</p>
+<div class="editor-grid"><label>New four-letter word<input id="newWord" maxlength="4" placeholder="e.g. STAR"></label></div><button onclick="addWord()">ADD WORD</button>
+<div id="wordList" class="item-list"></div>
+</div>
+<div id="owner-emojis" class="owner-section owner-card">
+<h3>Emojle puzzle bank</h3><div class="editor-grid">
+<label>Emoji clue<input id="editEmoji" placeholder="🐝🍯"></label><label>Answer<input id="editEmojiAnswer" placeholder="HONEY"></label><label>Hint<input id="editEmojiHint" placeholder="Made by bees"></label>
+</div><button onclick="addEmojiPuzzle()">ADD EMOJLE PUZZLE</button><div id="emojiList" class="item-list"></div>
+</div>
+<div id="owner-numbers" class="owner-section owner-card">
+<h3>Numble settings</h3><div class="editor-grid">
+<label>Minimum number<input id="numMin" type="number" value="1"></label><label>Maximum number<input id="numMax" type="number" value="100"></label><label>Attempts per round<input id="numAttempts" type="number" min="1" max="30" value="8"></label><label>Points for a win<input id="numPoints" type="number" min="0" value="10"></label>
+</div><button onclick="saveNumberSettings()">SAVE NUMBLE SETTINGS</button><div id="numberSettingsMsg" class="result"></div>
+</div>
+<div id="owner-maps" class="owner-section owner-card">
+<h3>Mapdle country bank</h3><div class="editor-grid">
+<label>Country name<input id="mapCountry" placeholder="CANADA"></label><label>Clue<input id="mapCountryClue" placeholder="Known for maple syrup"></label><label>Latitude (-90 to 90)<input id="mapLat" type="number" min="-90" max="90" step="0.1"></label><label>Longitude (-180 to 180)<input id="mapLon" type="number" min="-180" max="180" step="0.1"></label>
+</div><button onclick="addMapCountry()">ADD COUNTRY</button><div id="mapList" class="item-list"></div>
+</div>
+<div id="owner-settings" class="owner-section owner-card">
+<h3>Game settings & backup</h3>
+<div class="editor-grid"><label>Site subtitle<input id="siteSubtitle" placeholder="Four games. One universe."></label><label>Letter Lock win points (by guess)<input id="wordPoints" value="100,80,60,40,20,10"></label><label>Emojle points per correct answer<input id="emojiPoints" type="number" min="0" value="10"></label><label>Mapdle points per correct answer<input id="mapPointsValue" type="number" min="0" value="10"></label></div>
+<button onclick="saveGeneralSettings()">SAVE SETTINGS</button>
+<hr style="border-color:#494164;margin:20px 0">
+<p>Export all owner-managed content and settings to a JSON backup, or import a previous backup.</p>
+<button class="primary" onclick="exportData()">EXPORT BACKUP</button>
+<input id="importFile" type="file" accept="application/json,.json">
+<button onclick="importData()">IMPORT BACKUP</button><button class="danger" onclick="resetContent()">RESET CONTENT TO DEFAULTS</button>
+<div id="backupMsg" class="result"></div>
+</div>
+</div>
+</section>
+<footer>PUZZLEVERSE · Your daily puzzle universe</footer>
+
+<script>
+'use strict';
+// OWNER ACCESS: client-side only. For a public production site, validate owners on a server.
+const OWNER_ACCESS_CODE = "15936";
+const DEFAULTS = {
+ words:["BALL","BEAR","BIRD","BOOK","CAKE","CALL","CAMP","CART","CAVE","CITY","CLAY","COLD","COIN","CORN","DARK","DAWN","DEER","DESK","DICE","DISH","DOOR","DOVE","DRAW","DUST","EARN","EAST","ECHO","EDGE","FACE","FACT","FAIR","FALL","FAME","FARM","FAST","FEAR","FIRE","FISH","FLAG","FLAT","FOOD","FOOT","FORK","FREE","FROG","GAME","GATE","GIFT","GIRL","GLOW","GOAT","GOLD","GOLF","GOOD","GRAY","GRID","GROW","HAIR","HALF","HAND","HARD","HATE","HAVE","HEAD","HEAT","HELP","HERO","HILL","HOLD","HOME","HOPE","HORN","HOUR","IDEA","IRON","ITEM","JUMP","JUNE","KEEP","KIND","KING","KITE","KNEE","KNOW","LAKE","LAMP","LAND","LAST","LEAF","LEFT","LIFE","LIFT","LIKE","LION","LIST","LIVE","LOCK","LONG","LOOK","LOVE","LUCK","MADE","MAIL","MAKE","MANY","MATH","MEAL","MEAN","MEET","MILK","MIND","MINE","MOON","MORE","MOST","MOVE","MUST","NAME","NEAR","NEAT","NECK","NEED","NEWS","NEXT","NICE","NOTE","OPEN","OVEN","PACK","PAGE","PAIN","PAIR","PARK","PART","PAST","PATH","PEAK","PEAR","PICK","PINK","PLAN","PLAY","PLUS","POEM","POOL","PULL","PURE","QUIZ","RACE","RAIN","RARE","READ","REAL","REST","RICE","RICH","RIDE","RING","RISE","ROAD","ROCK","ROLE","ROOM","ROOT","ROSE","RULE","SAFE","SALT","SAME","SAND","SAVE","SEAT","SEED","SHIP","SHOP","SHOW","SICK","SIDE","SIGN","SING","SIZE","SKIN","SLIP","SLOW","SNOW","SOCK","SOFT","SOIL","SOLD","SOME","SONG","SOON","STAR","STAY","STEP","STOP","SUCH","SUIT","SURE","SWIM","TAIL","TAKE","TALL","TEAM","TELL","TENT","THAN","THAT","THEM","THEN","THEY","THIN","THIS","TIME","TINY","TIRE","TOLD","TOOL","TREE","TRIP","TRUE","TUNE","TURN","TYPE","UNIT","UPON","USED","USER","VARY","VAST","VERY","VIEW","VOTE","WAIT","WAKE","WALK","WALL","WANT","WARM","WAVE","WAYS","WEAR","WEED","WEEK","WELL","WEST","WIDE","WIFE","WILD","WILL","WIND","WINE","WING","WIRE","WISE","WISH","WITH","WOOD","WORD","WORK","YARD","YEAR","YOUR","ZERO","ZONE"],
+ emojis:[{e:"🐝🍯",a:"HONEY",h:"A sweet food made by bees."},{e:"🌞🌻",a:"SUNFLOWER",h:"A bright yellow flower."},{e:"🐱🐟",a:"CATFISH",h:"A fish whose name starts with a pet."},{e:"🌧️🏹",a:"RAINBOW",h:"Colorful arc after rain."},{e:"🍎🥧",a:"APPLE PIE",h:"A classic baked dessert."},{e:"⭐🐟",a:"STARFISH",h:"A sea creature shaped like a star."},{e:"❄️👨",a:"SNOWMAN",h:"A winter character made of snow."},{e:"🌙🚶",a:"MOONWALK",h:"A famous dance move."},{e:"🧈🪰",a:"BUTTERFLY",h:"A colorful insect."},{e:"🔥🐶",a:"HOT DOG",h:"A popular picnic food."}],
+ countries:[{c:"CANADA",clue:"Find the country famous for maple syrup.",lat:57,lon:-100},{c:"JAPAN",clue:"Find the island country famous for sushi.",lat:37,lon:138},{c:"BRAZIL",clue:"Find the country home to the Amazon rainforest.",lat:-10,lon:-52},{c:"EGYPT",clue:"Find the country home to the ancient pyramids.",lat:26,lon:30},{c:"FRANCE",clue:"Find the country home to the Eiffel Tower.",lat:46,lon:2},{c:"ITALY",clue:"Find the boot-shaped country in Europe.",lat:42.5,lon:12.5},{c:"AUSTRALIA",clue:"Find the country famous for kangaroos.",lat:-25,lon:134},{c:"MEXICO",clue:"Find the country south of the United States, famous for tacos.",lat:23,lon:-102},{c:"INDIA",clue:"Find the country home to the Taj Mahal.",lat:22,lon:78},{c:"SPAIN",clue:"Find the country famous for flamenco.",lat:40,lon:-4}],
+ settings:{numberMin:1,numberMax:100,numberAttempts:8,numberPoints:10,wordPoints:[100,80,60,40,20,10],emojiPoints:10,mapPoints:10,subtitle:"Four games. One universe."}
+};
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function loadContent(){try{const saved=JSON.parse(localStorage.getItem("puzzleverseContent")||"null");return saved?{...clone(DEFAULTS),...saved,settings:{...clone(DEFAULTS.settings),...(saved.settings||{})}}:clone(DEFAULTS)}catch{return clone(DEFAULTS)}}
+let content=loadContent();
+function saveContent(){localStorage.setItem("puzzleverseContent",JSON.stringify(content))}
+let score=Number(localStorage.getItem("puzzleScore")||0);
+function updateScore(){document.getElementById("score").textContent=score;localStorage.setItem("puzzleScore",String(score))}
+function addScore(n){score+=Number(n)||0;updateScore()}
+function showGame(id){document.querySelectorAll(".game").forEach(g=>g.classList.remove("active"));document.getElementById(id).classList.add("active")}
+function todayKey(prefix){return prefix+"-"+new Date().toDateString()}
+
+// LETTER LOCK
+let answer="",guess="",attempt=0,finished=false,keyButtons={},dailyKey=todayKey("letterLock");
+function getDailyWord(){const list=content.words.length?content.words:DEFAULTS.words;return list[Math.floor(Math.random()*list.length)]}
+function newDailyWord(){answer=getDailyWord().toUpperCase();guess="";attempt=0;finished=false;keyButtons={};buildWordBoard();document.getElementById("result").textContent="New round! Good luck!"}
+function buildWordBoard(){const board=document.getElementById("wordboard");board.innerHTML="";for(let i=0;i<24;i++){const t=document.createElement("div");t.className="tile";t.id="tile"+i;board.appendChild(t)}const keyboard=document.getElementById("keyboard");keyboard.innerHTML="";["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].forEach((line,index)=>{const r=document.createElement("div");r.className="keyrow";if(index===2)addKey(r,"ENTER");for(const c of line)addKey(r,c);if(index===2)addKey(r,"⌫");keyboard.appendChild(r)})}
+function addKey(parent,c){const b=document.createElement("button");b.className="key";b.textContent=c;b.onclick=()=>pressWord(c);parent.appendChild(b);keyButtons[c]=b}
+function pressWord(c){if(finished)return;if(c==="⌫")guess=guess.slice(0,-1);else if(c==="ENTER"){checkWord();return}else if(guess.length<4)guess+=c;for(let i=0;i<4;i++)document.getElementById("tile"+(attempt*4+i)).textContent=guess[i]||""}
+function checkWord(){if(guess.length!==4){document.getElementById("result").textContent="Enter 4 letters!";return}if(!content.words.includes(guess)){document.getElementById("result").textContent="That word isn't in the current word bank.";return}
+let remaining=answer.split(""),result=Array(4).fill("absent");for(let i=0;i<4;i++)if(guess[i]===answer[i]){result[i]="correct";remaining[i]=null}for(let i=0;i<4;i++)if(result[i]!=="correct"){const x=remaining.indexOf(guess[i]);if(x!==-1){result[i]="present";remaining[x]=null}}
+for(let i=0;i<4;i++){document.getElementById("tile"+(attempt*4+i)).classList.add(result[i]);const key=keyButtons[guess[i]];if(result[i]==="correct"){key.classList.remove("present","absent");key.classList.add("correct")}else if(result[i]==="present"&&!key.classList.contains("correct")){key.classList.remove("absent");key.classList.add("present")}else if(result[i]==="absent"&&!key.classList.contains("correct")&&!key.classList.contains("present"))key.classList.add("absent")}
+if(guess===answer){finished=true;const pts=content.settings.wordPoints[attempt]??10;addScore(pts);document.getElementById("result").textContent="🎉 YOU WON! +"+pts+" POINTS!";updateDailyStreak()}else if(attempt===5){finished=true;document.getElementById("result").textContent="GAME OVER! Word: "+answer;}else{attempt++;guess="";document.getElementById("result").textContent="Not quite! Try again."}}
+function updateDailyStreak(){const today=new Date().toDateString(),last=localStorage.getItem("puzzleLastWin"),n=Number(localStorage.getItem("puzzleStreak")||0);const next=last===today?n:(last===new Date(Date.now()-86400000).toDateString()?n+1:1);localStorage.setItem("puzzleStreak",next);localStorage.setItem("puzzleLastWin",today);document.getElementById("streak").textContent=next}
+
+// EMOJLE
+let emojiIndex=0,emojiDone=false,emojiStreak=0,emojiHintUsed=false;
+function newEmoji(){if(!content.emojis.length){document.getElementById("emojiClue").textContent="No puzzles yet";return}emojiIndex=Math.floor(Math.random()*content.emojis.length);emojiDone=false;emojiHintUsed=false;document.getElementById("emojiClue").textContent=content.emojis[emojiIndex].e;document.getElementById("emojiGuess").value="";document.getElementById("emojiResult").textContent="";document.getElementById("emojiCount").textContent=content.emojis.length;document.getElementById("emojiStreak").textContent=emojiStreak}
+function checkEmoji(){if(emojiDone||!content.emojis.length)return;const a=document.getElementById("emojiGuess").value.trim().toUpperCase().replace(/\s+/g," ");if(a===content.emojis[emojiIndex].a.toUpperCase()){emojiDone=true;emojiStreak++;const pts=emojiHintUsed?Math.floor(content.settings.emojiPoints/2):content.settings.emojiPoints;addScore(pts);document.getElementById("emojiResult").textContent="🎉 CORRECT! +"+pts+" POINTS";document.getElementById("emojiStreak").textContent=emojiStreak}else{emojiStreak=0;document.getElementById("emojiResult").textContent="Not quite! Try another answer.";document.getElementById("emojiStreak").textContent=emojiStreak}}
+function revealEmojiHint(){if(!content.emojis.length||emojiDone)return;emojiHintUsed=true;document.getElementById("emojiResult").textContent="💡 Hint: "+(content.emojis[emojiIndex].h||"Think about each emoji together.")}
+function skipEmoji(){if(!content.emojis.length)return;document.getElementById("emojiResult").textContent="Answer: "+content.emojis[emojiIndex].a;emojiStreak=0;newEmoji()}
+
+// NUMBLE
+let secret=0,numberDone=false,numberTries=0,numberHistory=[];
+function newNumber(){const s=content.settings;secret=Math.floor(Math.random()*(s.numberMax-s.numberMin+1))+s.numberMin;numberDone=false;numberTries=s.numberAttempts;numberHistory=[];const input=document.getElementById("numberGuess");input.value="";input.min=s.numberMin;input.max=s.numberMax;document.getElementById("numberRangeLabel").textContent=s.numberMin+"–"+s.numberMax;document.getElementById("triesLeft").textContent=numberTries;document.getElementById("numberResult").textContent="You have "+numberTries+" tries. Good luck!";document.getElementById("guessHistory").textContent=""}
+function checkNumber(){if(numberDone)return;const n=Number(document.getElementById("numberGuess").value),s=content.settings;if(!Number.isInteger(n)||n<s.numberMin||n>s.numberMax){document.getElementById("numberResult").textContent="Enter a whole number from "+s.numberMin+" to "+s.numberMax+"!";return}numberTries--;numberHistory.push(n);document.getElementById("triesLeft").textContent=numberTries;document.getElementById("guessHistory").textContent="Your guesses: "+numberHistory.join(" · ");if(n===secret){numberDone=true;addScore(s.numberPoints);document.getElementById("numberResult").textContent="🎉 CORRECT! You found it in "+numberHistory.length+" guess(es)! +"+s.numberPoints+" POINTS";const best=Number(localStorage.getItem("bestNumble")||999);if(numberHistory.length<best){localStorage.setItem("bestNumble",numberHistory.length);document.getElementById("bestNumble").textContent=numberHistory.length}}else if(numberTries===0){numberDone=true;document.getElementById("numberResult").textContent="GAME OVER! The number was "+secret+"."}else{const diff=Math.abs(n-secret),heat=diff<=3?"🔥 VERY HOT":diff<=10?"🌡️ HOT":diff<=25?"🙂 WARM":"❄️ COLD";document.getElementById("numberResult").textContent=(n>secret?"Too high ⬇️":"Too low ⬆️")+" · "+heat+" · "+numberTries+" tries left."}}
+
+// MAPDLE
+let mapIndex=0,mapDone=false;
+function mapX(lon){return(lon+180)/360*900}function mapY(lat){return(90-lat)/180*440}
+function drawMap(){const group=document.getElementById("mapPoints");group.innerHTML="";content.countries.forEach((country,index)=>{const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");circle.setAttribute("cx",mapX(country.lon));circle.setAttribute("cy",mapY(country.lat));circle.setAttribute("r","8");circle.setAttribute("class","map-point");circle.setAttribute("tabindex","0");circle.setAttribute("role","button");circle.setAttribute("aria-label","Map location "+(index+1));circle.addEventListener("click",()=>selectCountry(index));circle.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCountry(index)}});group.appendChild(circle)})}
+function newMap(){if(!content.countries.length){document.getElementById("mapClue").textContent="No countries have been added.";return}mapIndex=Math.floor(Math.random()*content.countries.length);mapDone=false;document.getElementById("mapClue").textContent=content.countries[mapIndex].clue;document.getElementById("mapResult").textContent="Click a yellow dot on the map!";drawMap()}
+function selectCountry(index){if(mapDone)return;if(index===mapIndex){mapDone=true;addScore(content.settings.mapPoints);document.getElementById("mapResult").textContent="🎉 CORRECT! It's "+content.countries[index].c+"! +"+content.settings.mapPoints+" POINTS!"}else document.getElementById("mapResult").textContent="❌ Not that country! Try another yellow dot."}
+
+// OWNER PANEL
+function ownerLogin(){const value=document.getElementById("ownerCode").value;if(value===OWNER_ACCESS_CODE){document.getElementById("ownerLogin").classList.add("hidden");document.getElementById("ownerDashboard").classList.remove("hidden");document.getElementById("ownerLoginMsg").textContent="";renderOwner();}else document.getElementById("ownerLoginMsg").textContent="Incorrect owner access code."}
+function ownerLogout(){document.getElementById("ownerDashboard").classList.add("hidden");document.getElementById("ownerLogin").classList.remove("hidden");document.getElementById("ownerCode").value=""}
+function ownerTab(name,btn){document.querySelectorAll(".owner-section").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".owner-tabs button").forEach(x=>x.classList.remove("active"));document.getElementById("owner-"+name).classList.add("active");btn.classList.add("active")}
+function safeText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderOwner(){document.getElementById("wordList").innerHTML=content.words.map((w,i)=>`<div class="item"><span><b>${safeText(w)}</b></span><button class="danger" onclick="removeWord(${i})">DELETE</button></div>`).join("")||"No words in bank.";document.getElementById("emojiList").innerHTML=content.emojis.map((p,i)=>`<div class="item"><span>${safeText(p.e)} <b>${safeText(p.a)}</b><br><small>${safeText(p.h||"No hint")}</small></span><button class="danger" onclick="removeEmoji(${i})">DELETE</button></div>`).join("")||"No Emojle puzzles.";document.getElementById("mapList").innerHTML=content.countries.map((p,i)=>`<div class="item"><span><b>${safeText(p.c)}</b> — ${safeText(p.clue)}<br><small>Lat ${p.lat}, Lon ${p.lon}</small></span><button class="danger" onclick="removeCountry(${i})">DELETE</button></div>`).join("")||"No countries.";const s=content.settings;document.getElementById("numMin").value=s.numberMin;document.getElementById("numMax").value=s.numberMax;document.getElementById("numAttempts").value=s.numberAttempts;document.getElementById("numPoints").value=s.numberPoints;document.getElementById("siteSubtitle").value=s.subtitle;document.getElementById("wordPoints").value=s.wordPoints.join(",");document.getElementById("emojiPoints").value=s.emojiPoints;document.getElementById("mapPointsValue").value=s.mapPoints}
+function addWord(){const w=document.getElementById("newWord").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(w))return alert("Enter exactly four letters.");if(content.words.includes(w))return alert("That word is already in the list.");content.words.push(w);document.getElementById("newWord").value="";saveContent();renderOwner()}
+function removeWord(i){if(content.words.length<=1)return alert("Keep at least one word.");content.words.splice(i,1);saveContent();renderOwner()}
+function addEmojiPuzzle(){const e=document.getElementById("editEmoji").value.trim(),a=document.getElementById("editEmojiAnswer").value.trim().toUpperCase(),h=document.getElementById("editEmojiHint").value.trim();if(!e||!a)return alert("Add both an emoji clue and an answer.");content.emojis.push({e,a,h});["editEmoji","editEmojiAnswer","editEmojiHint"].forEach(id=>document.getElementById(id).value="");saveContent();renderOwner()}
+function removeEmoji(i){if(content.emojis.length<=1)return alert("Keep at least one Emojle puzzle.");content.emojis.splice(i,1);saveContent();renderOwner()}
+function saveNumberSettings(){const min=Number(document.getElementById("numMin").value),max=Number(document.getElementById("numMax").value),tries=Number(document.getElementById("numAttempts").value),points=Number(document.getElementById("numPoints").value);if(!Number.isInteger(min)||!Number.isInteger(max)||max<=min||!Number.isInteger(tries)||tries<1||tries>30||!Number.isFinite(points)||points<0)return alert("Check the range, attempts (1–30), and points.");Object.assign(content.settings,{numberMin:min,numberMax:max,numberAttempts:tries,numberPoints:points});saveContent();newNumber();document.getElementById("numberSettingsMsg").textContent="Numble settings saved."}
+function addMapCountry(){const c=document.getElementById("mapCountry").value.trim().toUpperCase(),clue=document.getElementById("mapCountryClue").value.trim(),lat=Number(document.getElementById("mapLat").value),lon=Number(document.getElementById("mapLon").value);if(!c||!clue||!Number.isFinite(lat)||lat< -90||lat>90||!Number.isFinite(lon)||lon< -180||lon>180)return alert("Enter a country, clue, valid latitude and valid longitude.");content.countries.push({c,clue,lat,lon});["mapCountry","mapCountryClue","mapLat","mapLon"].forEach(id=>document.getElementById(id).value="");saveContent();renderOwner();newMap()}
+function removeCountry(i){if(content.countries.length<=1)return alert("Keep at least one country.");content.countries.splice(i,1);saveContent();renderOwner();newMap()}
+function saveGeneralSettings(){const wp=document.getElementById("wordPoints").value.split(",").map(x=>Number(x.trim()));const ep=Number(document.getElementById("emojiPoints").value),mp=Number(document.getElementById("mapPointsValue").value);if(wp.length!==6||wp.some(x=>!Number.isFinite(x)||x<0)||!Number.isFinite(ep)||ep<0||!Number.isFinite(mp)||mp<0)return alert("Enter six non-negative Letter Lock scores and valid game points.");content.settings.wordPoints=wp;content.settings.emojiPoints=ep;content.settings.mapPoints=mp;content.settings.subtitle=document.getElementById("siteSubtitle").value.trim()||"Four games. One universe.";document.querySelector("header p").textContent=content.settings.subtitle;saveContent();document.getElementById("backupMsg").textContent="Settings saved."}
+function exportData(){const blob=new Blob([JSON.stringify(content,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="puzzleverse-backup.json";a.click();URL.revokeObjectURL(url);document.getElementById("backupMsg").textContent="Backup exported."}
+function importData(){const file=document.getElementById("importFile").files[0];if(!file)return alert("Choose a JSON backup first.");const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.words)||!Array.isArray(data.emojis)||!Array.isArray(data.countries)||!data.settings)throw new Error("Invalid backup structure");if(!data.words.every(w=>typeof w==="string"&&/^[A-Z]{4}$/.test(w)))throw new Error("Word list contains invalid entries");content={...clone(DEFAULTS),...data,settings:{...clone(DEFAULTS.settings),...data.settings}};saveContent();renderOwner();newDailyWord();newEmoji();newNumber();newMap();document.getElementById("backupMsg").textContent="Backup imported successfully."}catch(e){alert("Could not import backup: "+e.message)}};reader.readAsText(file)}
+function resetContent(){if(!confirm("Reset all managed game content and settings to the original defaults?"))return;content=clone(DEFAULTS);saveContent();renderOwner();newDailyWord();newEmoji();newNumber();newMap();document.querySelector("header p").textContent=content.settings.subtitle;document.getElementById("backupMsg").textContent="Defaults restored."}
+
+// Keyboard + initial setup
+document.addEventListener("keydown",e=>{if(document.getElementById("word").classList.contains("active")&&e.target.tagName!=="INPUT"&&e.target.tagName!=="TEXTAREA"){if(e.key==="Enter")pressWord("ENTER");else if(e.key==="Backspace")pressWord("⌫");else if(/^[a-z]$/i.test(e.key))pressWord(e.key.toUpperCase())}if(e.key==="Enter"&&document.getElementById("owner").classList.contains("active")&&document.activeElement.id==="ownerCode")ownerLogin()});
+function init(){updateScore();document.getElementById("streak").textContent=localStorage.getItem("puzzleStreak")||"0";document.getElementById("bestNumble").textContent=localStorage.getItem("bestNumble")||"—";document.querySelector("header p").textContent=content.settings.subtitle;newDailyWord();newEmoji();newNumber();newMap()}
+init();
+</script>
+</body>
+</html>
